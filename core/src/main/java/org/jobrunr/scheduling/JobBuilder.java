@@ -12,7 +12,6 @@ import org.jobrunr.jobs.states.CarbonAwareAwaitingState;
 import org.jobrunr.jobs.states.EnqueuedState;
 import org.jobrunr.jobs.states.ScheduledState;
 import org.jobrunr.scheduling.carbonaware.CarbonAwarePeriod;
-import org.jobrunr.utils.InstantUtils;
 import org.jobrunr.utils.JobUtils;
 
 import java.time.Instant;
@@ -28,6 +27,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static java.util.Arrays.asList;
+import static org.jobrunr.utils.InstantUtils.isInstantBeforeOrEqualTo;
 import static org.jobrunr.utils.InstantUtils.toInstant;
 
 /**
@@ -181,7 +181,7 @@ public class JobBuilder {
         this.labels = labels;
         return this;
     }
-    
+
     /**
      * Allows to provide the job details by means of Java 8 lambda.
      *
@@ -264,7 +264,7 @@ public class JobBuilder {
 
         AbstractJobState state = getState();
         Job job = new Job(jobId, jobDetails, state);
-        if (state instanceof ScheduledState && InstantUtils.isInstantBeforeOrEqualTo(((ScheduledState) state).getScheduledAt(), Instant.now())) {
+        if (state instanceof ScheduledState && isInstantBeforeOrEqualTo(((ScheduledState) state).getScheduledAt(), Instant.now())) {
             job.enqueue();
         }
         setJobName(job);

@@ -14,7 +14,6 @@ import org.jobrunr.jobs.states.ScheduledState;
 import org.jobrunr.scheduling.carbonaware.CarbonAwarePeriod;
 import org.jobrunr.storage.ConcurrentJobModificationException;
 import org.jobrunr.storage.StorageProvider;
-import org.jobrunr.utils.InstantUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,6 +27,7 @@ import java.util.stream.Stream;
 
 import static org.jobrunr.jobs.RecurringJob.CreatedBy.API;
 import static org.jobrunr.storage.StorageProvider.BATCH_SIZE;
+import static org.jobrunr.utils.InstantUtils.isInstantBeforeOrEqualTo;
 import static org.jobrunr.utils.InstantUtils.toInstant;
 import static org.jobrunr.utils.streams.StreamUtils.batchCollector;
 
@@ -159,7 +159,7 @@ public abstract class AbstractJobScheduler {
 
         Instant scheduledAt = toInstant(scheduleAt);
         Job job = new Job(id, jobDetails, new ScheduledState(scheduledAt));
-        if (InstantUtils.isInstantBeforeOrEqualTo(scheduledAt, Instant.now())) {
+        if (isInstantBeforeOrEqualTo(scheduledAt, Instant.now())) {
             job.enqueue();
         }
         return saveJob(job);
