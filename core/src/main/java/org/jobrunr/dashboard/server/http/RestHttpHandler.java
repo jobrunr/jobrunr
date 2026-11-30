@@ -83,7 +83,7 @@ public class RestHttpHandler extends AbstractHttpExchangeHandler {
                 exceptionHandlers.get(e.getClass()).accept(e, httpResponse);
             } else {
                 LOGGER.error("Error handling request", e);
-                httpResponse.error(e);
+                httpResponse.serverError(e);
             }
         }
     }
