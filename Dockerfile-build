@@ -2,11 +2,11 @@
 
 # Keep tool versions aligned with the existing build image.
 FROM maven:3.10-eclipse-temurin-27 AS maven-dist
-FROM gradle:9.8.2-jdk27 AS gradle-dist
+FROM gradle:9.9.2-jdk27 AS gradle-dist
 FROM node:26.13-bookworm-slim AS node-dist
 
 # Hardened Java build environment.
-FROM dhi.io/eclipse-temurin:27.0.1.0.2-jdk-debian13-dev
+FROM dhi.io/eclipse-temurin:27-jdk-alpine-dev
 
 USER root
 

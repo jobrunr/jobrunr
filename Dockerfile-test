@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 
-FROM dhi.io/eclipse-temurin:27.0.1.0.2-jdk-debian13-dev as java-dist
+FROM dhi.io/eclipse-temurin:27-jdk-alpine-dev as java-dist
 FROM maven:3.10-eclipse-temurin-27 AS maven-dist
-FROM gradle:9.8.2-jdk27 AS gradle-dist
+FROM gradle:9.9.2-jdk27 AS gradle-dist
 FROM node:26.13-bookworm-slim AS node-dist
 
 # Use the official Playwright browser environment.
-FROM mcr.microsoft.com/playwright:v1.63.0-noble
+FROM mcr.microsoft.com/playwright:v1.65.1-noble
 
 USER root
 
