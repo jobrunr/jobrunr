@@ -1,8 +1,6 @@
 package org.jobrunr.jobs.details;
 
 import org.jobrunr.jobs.JobDetails;
-import org.jobrunr.jobs.details.finders.KotlinClassFileApiJobDetailsFinder;
-import org.jobrunr.jobs.details.finders.SerializedLambdaClassFileApiJobDetailsFinder;
 import org.jobrunr.jobs.lambdas.IocJobLambda;
 import org.jobrunr.jobs.lambdas.IocJobLambdaFromStream;
 import org.jobrunr.jobs.lambdas.JobLambda;

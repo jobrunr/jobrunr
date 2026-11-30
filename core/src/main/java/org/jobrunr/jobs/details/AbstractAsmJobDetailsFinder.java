@@ -1,8 +1,7 @@
-package org.jobrunr.jobs.details.finders;
+package org.jobrunr.jobs.details;
 
 import org.jobrunr.configuration.JobRunr;
 import org.jobrunr.jobs.JobDetails;
-import org.jobrunr.jobs.details.JobDetailsBuilder;
 import org.jobrunr.utils.JarUtils;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;

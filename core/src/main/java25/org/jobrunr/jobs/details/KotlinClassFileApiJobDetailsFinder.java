@@ -1,6 +1,5 @@
-package org.jobrunr.jobs.details.finders;
+package org.jobrunr.jobs.details;
 
-import org.jobrunr.jobs.details.KotlinJobDetailsBuilder;
 import org.jobrunr.jobs.details.lambdas.KotlinClassBasedLambda;
 import org.jobrunr.jobs.lambdas.JobRunrJob;
 
@@ -11,12 +10,12 @@ import java.lang.reflect.Field;
 import java.util.Optional;
 
 
-public class KotlinClassFileApiJobDetailsFinder extends AbstractClassFileApiJobDetailsFinder {
+class KotlinClassFileApiJobDetailsFinder extends AbstractClassFileApiJobDetailsFinder {
 
     private final JobRunrJob jobRunrJob;
     private final KotlinClassBasedLambda kotlinLambda;
 
-    public KotlinClassFileApiJobDetailsFinder(JobRunrJob jobRunrJob, Object... params) {
+    KotlinClassFileApiJobDetailsFinder(JobRunrJob jobRunrJob, Object... params) {
         super(new KotlinJobDetailsBuilder(jobRunrJob, params));
         this.jobRunrJob = jobRunrJob;
         this.kotlinLambda = new KotlinClassBasedLambda(jobRunrJob, jobDetailsBuilder);

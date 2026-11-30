@@ -1,4 +1,4 @@
-package org.jobrunr.jobs.details.finders;
+package org.jobrunr.jobs.details;
 
 import org.jobrunr.jobs.details.lambdas.SerializedJobLambda;
 

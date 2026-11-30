@@ -1,6 +1,5 @@
-package org.jobrunr.jobs.details.finders;
+package org.jobrunr.jobs.details;
 
-import org.jobrunr.jobs.details.KotlinJobDetailsBuilder;
 import org.jobrunr.jobs.details.lambdas.KotlinClassBasedLambda;
 import org.jobrunr.jobs.lambdas.JobRunrJob;
 

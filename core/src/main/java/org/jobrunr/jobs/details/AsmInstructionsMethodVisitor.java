@@ -1,6 +1,5 @@
-package org.jobrunr.jobs.details.finders;
+package org.jobrunr.jobs.details;
 
-import org.jobrunr.jobs.details.JobDetailsBuilder;
 import org.jobrunr.jobs.details.instructions.AllJVMInstructions;
 import org.jobrunr.jobs.details.instructions.InvokeDynamicInstruction;
 import org.jobrunr.jobs.details.instructions.LdcInstruction;
