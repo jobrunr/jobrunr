@@ -219,16 +219,25 @@ class JobRunrExtensionProcessor {
             CombinedIndexBuildItem indexBuildItem,
             BuildProducer<NativeImageResourceBuildItem> nativeImageResource
     ) {
-        Collection<AnnotationInstance> registerForReflectionAnnotations = indexBuildItem.getIndex().getAnnotations(RegisterForReflection.class);
-
-        for (AnnotationInstance annotationInstance : registerForReflectionAnnotations) {
+        Set<String> lambdaDeclaringClasses = new HashSet<>();
+        for (AnnotationInstance annotationInstance : indexBuildItem.getIndex().getAnnotations(RegisterForReflection.class)) {
+            // Quarkus 3.x
             AnnotationValue lambdaCapturingTypes = annotationInstance.value("lambdaCapturingTypes");
             if (lambdaCapturingTypes != null) {
                 for (AnnotationValue lambdaCapturingType : lambdaCapturingTypes.asArrayList()) {
-                    String classResource = lambdaCapturingType.asString().replace('.', '/') + ".class";
-                    nativeImageResource.produce(new NativeImageResourceBuildItem(classResource));
+                    lambdaDeclaringClasses.add(lambdaCapturingType.asString());
                 }
             }
+            // Quarkus 4.x
+            AnnotationValue lambdaDescriptors = annotationInstance.value("lambdaDescriptors");
+            if (lambdaDescriptors != null) {
+                for (AnnotationInstance lambdaDescriptor : lambdaDescriptors.asNestedArray()) {
+                    lambdaDeclaringClasses.add(lambdaDescriptor.value("declaringClass").asClass().name().toString());
+                }
+            }
+        }
+        for (String lambdaDeclaringClass : lambdaDeclaringClasses) {
+            nativeImageResource.produce(new NativeImageResourceBuildItem(lambdaDeclaringClass.replace('.', '/') + ".class"));
         }
     }
 
