@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 
-FROM dhi.io/eclipse-temurin:27-jdk-debian-dev as java-dist
-FROM maven:3.10-eclipse-temurin-27 AS maven-dist
-FROM gradle:9.9-jdk27 AS gradle-dist
-FROM node:26.13-bookworm-slim AS node-dist
+FROM dhi.io/eclipse-temurin:27-jdk-debian-dev@sha256:9431147ebe1c26b95598e71d4917919f56ff48bdb404b01af6f031f33724b182 as java-dist
+FROM maven:3.10-eclipse-temurin-27@sha256:3d8de45e72f62c97735db13bbae86445966001d5c05c2c8a137d062c5e8379b2 AS maven-dist
+FROM gradle:9.9-jdk27@sha256:719b090063a4ed68b4329508ff8b8fab7149c2c2654dfe7c3b2c9d36b8238cc7 AS gradle-dist
+FROM node:26.13-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS node-dist
 
 # Use the official Playwright browser environment.
 FROM mcr.microsoft.com/playwright:v1.65.1-noble
