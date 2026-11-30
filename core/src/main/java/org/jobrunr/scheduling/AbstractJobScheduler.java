@@ -17,6 +17,7 @@ import org.jobrunr.storage.StorageProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.temporal.Temporal;
 import java.util.List;
@@ -26,6 +27,7 @@ import java.util.stream.Stream;
 
 import static org.jobrunr.jobs.RecurringJob.CreatedBy.API;
 import static org.jobrunr.storage.StorageProvider.BATCH_SIZE;
+import static org.jobrunr.utils.InstantUtils.isInstantBeforeOrEqualTo;
 import static org.jobrunr.utils.InstantUtils.toInstant;
 import static org.jobrunr.utils.streams.StreamUtils.batchCollector;
 
@@ -151,10 +153,16 @@ public abstract class AbstractJobScheduler {
     }
 
     JobId schedule(UUID id, Temporal scheduleAt, JobDetails jobDetails) {
-        return saveJob(new Job(id, jobDetails, scheduleAt instanceof CarbonAwarePeriod
-                ? new CarbonAwareAwaitingState((CarbonAwarePeriod) scheduleAt)
-                : new ScheduledState(toInstant(scheduleAt))
-        ));
+        if (scheduleAt instanceof CarbonAwarePeriod) {
+            return saveJob(new Job(id, jobDetails, new CarbonAwareAwaitingState((CarbonAwarePeriod) scheduleAt)));
+        }
+
+        Instant scheduledAt = toInstant(scheduleAt);
+        Job job = new Job(id, jobDetails, new ScheduledState(scheduledAt));
+        if (isInstantBeforeOrEqualTo(scheduledAt, Instant.now())) {
+            job.enqueue();
+        }
+        return saveJob(job);
     }
 
     abstract String createRecurrently(RecurringJobBuilder recurringJobBuilder);

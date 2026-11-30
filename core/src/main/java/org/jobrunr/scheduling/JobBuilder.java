@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static java.util.Arrays.asList;
+import static org.jobrunr.utils.InstantUtils.isInstantBeforeOrEqualTo;
 import static org.jobrunr.utils.InstantUtils.toInstant;
 
 /**
@@ -180,7 +181,7 @@ public class JobBuilder {
         this.labels = labels;
         return this;
     }
-    
+
     /**
      * Allows to provide the job details by means of Java 8 lambda.
      *
@@ -261,7 +262,11 @@ public class JobBuilder {
             throw new IllegalStateException("You are combining the JobBuilder with the Job annotation which is not allowed. You can only use one of them.");
         }
 
-        Job job = new Job(jobId, jobDetails, getState());
+        AbstractJobState state = getState();
+        Job job = new Job(jobId, jobDetails, state);
+        if (state instanceof ScheduledState && isInstantBeforeOrEqualTo(((ScheduledState) state).getScheduledAt(), Instant.now())) {
+            job.enqueue();
+        }
         setJobName(job);
         setAmountOfRetries(job);
         setLabels(job);
