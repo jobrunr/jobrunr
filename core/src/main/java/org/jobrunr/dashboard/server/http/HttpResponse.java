@@ -27,7 +27,7 @@ public class HttpResponse {
         return data(ContentType.APPLICATION_JSON, outputStream -> jsonMapper.serialize(outputStream, object));
     }
 
-    public HttpResponse error(Throwable ignored) {
+    public HttpResponse serverError(Throwable ignored) {
         data(500, ContentType.TEXT_PLAIN, stream -> stream.write("An internal server error occurred. Please check the server logs for details.".getBytes(StandardCharsets.UTF_8)));
         return this;
     }

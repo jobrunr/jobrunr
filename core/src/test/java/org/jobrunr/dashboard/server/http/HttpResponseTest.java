@@ -41,14 +41,14 @@ class HttpResponseTest {
 
     @Test
     void errorRespondsWith500() throws IOException {
-        httpResponse.error(new Exception("boom"));
+        httpResponse.serverError(new Exception("boom"));
 
         verify(httpExchange).sendResponseHeaders(500, 0);
     }
 
     @Test
     void errorDoesNotLeakTheStackTraceInTheResponseBody() {
-        httpResponse.error(new IllegalStateException("sensitive internal detail"));
+        httpResponse.serverError(new IllegalStateException("sensitive internal detail"));
 
         assertThat(outputStream.toString())
                 .doesNotContain("sensitive internal detail")
