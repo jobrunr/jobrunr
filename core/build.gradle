@@ -280,6 +280,8 @@ publishing {
             version = project.version
             from components.java
 
+            ['Api', 'Runtime', 'Sources', 'Javadoc'].each { suppressPomMetadataWarningsFor("testFixtures${it}Elements") }
+
             pom {
                 name = 'JobRunr'
                 description = 'An easy way to perform background processing on the JVM. Backed by persistent storage. Open and free for commercial use.'
@@ -327,6 +329,15 @@ publishing {
                 }
             }
         }
+    }
+}
+
+// The test-fixtures capability is derived from the project name (core), not the published artifactId (jobrunr).
+// This changes that.
+tasks.withType(GenerateModuleMetadata).configureEach {
+    doLast {
+        def file = outputFile.get().asFile
+        file.text = file.text.replace("\"${project.name}-test-fixtures\"", "\"${publication.get().artifactId}-test-fixtures\"")
     }
 }
 
