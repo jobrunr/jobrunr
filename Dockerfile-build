@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
 
+# IMPORTANT: on change of this file, update the image version in the Woodpecker CI scripts (see for example, ./.woodpecker/default.yml).
 # Keep tool versions aligned with the existing build image.
 FROM maven:3.10-eclipse-temurin-27@sha256:3d8de45e72f62c97735db13bbae86445966001d5c05c2c8a137d062c5e8379b2 AS maven-dist
 FROM gradle:9.9-jdk27@sha256:719b090063a4ed68b4329508ff8b8fab7149c2c2654dfe7c3b2c9d36b8238cc7 AS gradle-dist

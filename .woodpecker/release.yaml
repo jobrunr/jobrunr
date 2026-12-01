@@ -6,6 +6,9 @@ when:
 workspace:
   path: jobrunr/src
 
+variables:
+  - &build_image container-registry.jobrunr.io/build-container:v1.0.0
+
 steps:
   - name: prepare-docker-build-container
     image: docker
@@ -15,15 +18,16 @@ steps:
     commands:
       - echo "Running on ${CI_SYSTEM_NAME:-<not set>}"
       - echo "$DOCKER_DHI_PASSWORD" | docker login dhi.io -u "$DOCKER_DHI_USERNAME" --password-stdin
-      - docker build -f Dockerfile-build -t container-registry.jobrunr.io/build-container:latest .
+      - docker build -f Dockerfile-build -t "$BUILD_IMAGE" .
     environment:
+      BUILD_IMAGE: *build_image
       DOCKER_DHI_USERNAME:
         from_secret: DOCKER_DHI_USERNAME
       DOCKER_DHI_PASSWORD:
         from_secret: DOCKER_DHI_PASSWORD
 
   - name: build-and-upload-to-maven-central
-    image: container-registry.jobrunr.io/build-container:latest
+    image: *build_image
     commands:
       - rm -f *.hprof
       - rm -rf /tmp/reports/*
