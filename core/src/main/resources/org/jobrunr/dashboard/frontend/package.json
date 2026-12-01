@@ -7,15 +7,15 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@mui/icons-material": "^9.3.1",
-    "@mui/material": "^9.3.1",
-    "@mui/x-charts": "^9.12.0",
-    "cronstrue": "^3.24.0",
+    "@mui/icons-material": "^9.6.0",
+    "@mui/material": "^9.6.0",
+    "@mui/x-charts": "^9.18.1",
+    "cronstrue": "^3.51.0",
     "mdi-material-ui": "^8.0.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-router": "^8.3.0",
-    "react-syntax-highlighter": "^16.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3",
+    "react-syntax-highlighter": "^16.1.2",
     "react-timeago": "^8.3.0"
   },
   "scripts": {
@@ -41,16 +41,16 @@
     ]
   },
   "devDependencies": {
-    "@rsbuild/core": "^2.2.0",
-    "@rsbuild/plugin-react": "^2.1.0",
+    "@rsbuild/core": "^2.3.6",
+    "@rsbuild/plugin-react": "^2.1.1",
     "@rsbuild/plugin-svgr": "^2.0.5",
-    "@rsdoctor/rspack-plugin": "^1.6.2",
-    "@swc/core": "^1.16.1",
+    "@rsdoctor/rspack-plugin": "^1.6.5",
+    "@swc/core": "^1.16.22",
     "@swc/jest": "^0.2.39",
-    "@testing-library/jest-dom": "^7.0.1",
-    "@testing-library/react": "^16.3.2",
-    "jest": "^30.4.2",
-    "jest-environment-jsdom": "^30.4.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
     "jest-junit": "^17.0.0"
   }
 }

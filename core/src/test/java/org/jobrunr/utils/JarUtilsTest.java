@@ -20,12 +20,12 @@ class JarUtilsTest {
 
     @Test
     void gsonVersion() {
-        assertThat(JarUtils.getVersion(Gson.class)).isEqualTo("2.14.0");
+        assertThat(JarUtils.getVersion(Gson.class)).isEqualTo("2.15.0");
     }
 
     @Test
     void jacksonVersion() {
-        assertThat(JarUtils.getVersion(ObjectMapper.class)).isEqualTo("2.22.4");
+        assertThat(JarUtils.getVersion(ObjectMapper.class)).isEqualTo("2.23.0");
     }
 
     @Test
