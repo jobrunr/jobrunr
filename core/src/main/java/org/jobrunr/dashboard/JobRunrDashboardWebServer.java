@@ -12,6 +12,9 @@ import org.jobrunr.utils.mapper.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.security.MessageDigest;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.jobrunr.dashboard.JobRunrDashboardWebServerConfiguration.usingStandardDashboardConfiguration;
 import static org.jobrunr.utils.StringUtils.isNotNullOrEmpty;
 
@@ -123,6 +126,12 @@ public class JobRunrDashboardWebServer {
 
     static boolean credentialsMatch(String expectedUsername, String expectedPassword, String username, String password) {
         if (username == null || password == null) return false;
-        return expectedUsername.equals(username) && expectedPassword.equals(password);
+        boolean usernameMatches = constantTimeEquals(expectedUsername, username);
+        boolean passwordMatches = constantTimeEquals(expectedPassword, password);
+        return usernameMatches & passwordMatches;
+    }
+
+    private static boolean constantTimeEquals(String expected, String actual) {
+        return MessageDigest.isEqual(expected.getBytes(UTF_8), actual.getBytes(UTF_8));
     }
 }
