@@ -114,10 +114,15 @@ public class JobRunrDashboardWebServer {
             return new BasicAuthenticator("JobRunr") {
                 @Override
                 public boolean checkCredentials(String user, String pwd) {
-                    return user.equals(username) && pwd.equals(password);
+                    return credentialsMatch(username, password, user, pwd);
                 }
             };
         }
         return null;
+    }
+
+    static boolean credentialsMatch(String expectedUsername, String expectedPassword, String username, String password) {
+        if (username == null || password == null) return false;
+        return expectedUsername.equals(username) && expectedPassword.equals(password);
     }
 }
