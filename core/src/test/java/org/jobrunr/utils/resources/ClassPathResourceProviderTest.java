@@ -52,7 +52,7 @@ class ClassPathResourceProviderTest {
         try {
             assertThatThrownBy(ClassPathResourceProvider::new)
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Unable to open lock");
+                    .hasMessageContaining("within 5 seconds");
         } finally {
             closeFirst.countDown();
         }

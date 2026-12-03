@@ -35,13 +35,15 @@ public class ClassPathResourceProvider implements AutoCloseable {
     private static final ReentrantLock lock = new ReentrantLock();
 
     public ClassPathResourceProvider() {
+        boolean acquired;
         try {
-            if (!lock.tryLock(5, TimeUnit.SECONDS)) {
-                throw new IllegalStateException("Unable to open lock. Make sure the ClassPathResourceProvider is used inside a try-with-resources block?");
-            }
+            acquired = lock.tryLock(5, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Unable to open lock. Make sure the ClassPathResourceProvider is used inside a try-with-resources block?", e);
+        }
+        if (!acquired) {
+            throw new IllegalStateException("Unable to acquire the ClassPathResourceProvider lock within 5 seconds: another instance is still open. Make sure the ClassPathResourceProvider is used inside a try-with-resources block?");
         }
     }
 
