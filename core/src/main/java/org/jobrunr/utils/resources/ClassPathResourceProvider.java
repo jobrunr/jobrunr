@@ -36,7 +36,9 @@ public class ClassPathResourceProvider implements AutoCloseable {
 
     public ClassPathResourceProvider() {
         try {
-            lock.tryLock(5, TimeUnit.SECONDS);
+            if (!lock.tryLock(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Unable to open lock. Make sure the ClassPathResourceProvider is used inside a try-with-resources block?");
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Unable to open lock. Make sure the ClassPathResourceProvider is used inside a try-with-resources block?", e);
