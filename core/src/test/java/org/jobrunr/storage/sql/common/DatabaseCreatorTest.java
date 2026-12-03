@@ -22,6 +22,7 @@ import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -96,6 +97,25 @@ class DatabaseCreatorTest {
         databaseCreatorForSchema1.runMigrations();
         final DatabaseCreator databaseCreatorForSchema2 = new DatabaseCreator(dataSource, "schema2.prefix_", H2StorageProvider.class);
         assertThatThrownBy(databaseCreatorForSchema2::validateTables).isInstanceOf(JobRunrException.class);
+    }
+
+    @Test
+    void testH2ValidateTablesWithTurkishDefaultLocale() {
+        Locale defaultLocale = Locale.getDefault();
+        Locale defaultDisplayLocale = Locale.getDefault(Locale.Category.DISPLAY);
+        Locale defaultFormatLocale = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            // in Turkish, "jobrunr_recurring_jobs".toUpperCase() gives "JOBRUNR_RECURRİNG_JOBS" (dotted capital I)
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            final JdbcDataSource dataSource = createH2DataSource("jdbc:h2:mem:/test-turkish-locale;DB_CLOSE_DELAY=-1");
+            final DatabaseCreator databaseCreator = new DatabaseCreator(dataSource, H2StorageProvider.class);
+            assertThatCode(databaseCreator::runMigrations).doesNotThrowAnyException();
+            assertThatCode(databaseCreator::validateTables).doesNotThrowAnyException();
+        } finally {
+            Locale.setDefault(defaultLocale);
+            Locale.setDefault(Locale.Category.DISPLAY, defaultDisplayLocale);
+            Locale.setDefault(Locale.Category.FORMAT, defaultFormatLocale);
+        }
     }
 
     @Test
