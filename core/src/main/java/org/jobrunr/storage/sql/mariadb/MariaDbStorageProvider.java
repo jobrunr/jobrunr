@@ -12,6 +12,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Locale;
 
 import static org.jobrunr.utils.resilience.RateLimiter.Builder.rateLimit;
 
@@ -66,7 +67,7 @@ public class MariaDbStorageProvider extends DefaultSqlStorageProvider {
             String driverName = connection.getMetaData().getDriverName();
             int driverMajorVersion = connection.getMetaData().getDriverMajorVersion();
             int driverMinorVersion = connection.getMetaData().getDriverMinorVersion();
-            if (driverName.toLowerCase().contains("mariadb") && driverMajorVersion == 3 && driverMinorVersion < 2) {
+            if (driverName.toLowerCase(Locale.ROOT).contains("mariadb") && driverMajorVersion == 3 && driverMinorVersion < 2) {
                 String url = connection.getMetaData().getURL();
                 if (!url.contains("useBulkStmts=false")) {
                     throw new IllegalStateException("JobRunr with a MariaDB Driver in range [3.0-3.2) requires a MariaDB connection with useBulkStmts=false as otherwise optimistic locking cannot be validated.");

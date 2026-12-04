@@ -4,6 +4,7 @@ import org.jobrunr.utils.annotations.VisibleFor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.jobrunr.utils.StringUtils.isNotNullOrEmpty;
@@ -65,6 +66,6 @@ public class AmountRequest {
     private OrderTerm.Order sortOrder(String sortOn) {
         final String sortOrder = substringAfter(sortOn, ":");
         if (sortOrder == null) return OrderTerm.Order.ASC;
-        return OrderTerm.Order.valueOf(sortOrder.toUpperCase());
+        return OrderTerm.Order.valueOf(sortOrder.toUpperCase(Locale.ROOT));
     }
 }
