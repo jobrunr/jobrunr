@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -123,7 +124,7 @@ public class DatabaseCreator {
     }
 
     public void validateTables() {
-        List<String> expectedTables = stream(JOBRUNR_TABLES).map(tablePrefixStatementUpdater::getFQTableName).map(String::toUpperCase).collect(toList());
+        List<String> expectedTables = stream(JOBRUNR_TABLES).map(tablePrefixStatementUpdater::getFQTableName).map(name -> name.toUpperCase(Locale.ROOT)).collect(toList());
         List<String> allTableNames = getAllTableNames();
         expectedTables.removeAll(allTableNames);
         if (!expectedTables.isEmpty()) {
@@ -132,8 +133,8 @@ public class DatabaseCreator {
     }
 
     private boolean isMigrationsTableMissing() {
-        String migrationsFQTableName = tablePrefixStatementUpdater.getFQTableName(JOBRUNR_MIGRATIONS_TABLE).toUpperCase();
-        return getAllTableNames().stream().map(String::toUpperCase).noneMatch(x -> x.contains(migrationsFQTableName));
+        String migrationsFQTableName = tablePrefixStatementUpdater.getFQTableName(JOBRUNR_MIGRATIONS_TABLE).toUpperCase(Locale.ROOT);
+        return getAllTableNames().stream().map(name -> name.toUpperCase(Locale.ROOT)).noneMatch(x -> x.contains(migrationsFQTableName));
     }
 
     @VisibleFor("testing")
@@ -152,10 +153,10 @@ public class DatabaseCreator {
                     if (tablePrefixStatementUpdater.getSchema() != null) {
                         String tableSchema = tables.getString("TABLE_SCHEM");
                         String tableName = tables.getString("TABLE_NAME");
-                        String completeTableName = Stream.of(tableSchema, tableName).filter(StringUtils::isNotNullOrEmpty).map(String::toUpperCase).collect(joining("."));
+                        String completeTableName = Stream.of(tableSchema, tableName).filter(StringUtils::isNotNullOrEmpty).map(name -> name.toUpperCase(Locale.ROOT)).collect(joining("."));
                         allTableNames.add(completeTableName);
                     } else {
-                        String tableName = tables.getString("TABLE_NAME").toUpperCase();
+                        String tableName = tables.getString("TABLE_NAME").toUpperCase(Locale.ROOT);
                         allTableNames.add(tableName);
                     }
                 }

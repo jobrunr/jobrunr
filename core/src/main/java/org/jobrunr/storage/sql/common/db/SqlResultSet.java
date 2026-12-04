@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static java.util.TimeZone.getTimeZone;
@@ -59,7 +60,7 @@ public class SqlResultSet {
 
     private Object val(String name) {
         try {
-            return rs.getObject(columns.indexOf(name.toLowerCase()));
+            return rs.getObject(columns.indexOf(name.toLowerCase(Locale.ROOT)));
         } catch (SQLException e) {
             throw new StorageException(e);
         }
@@ -67,7 +68,7 @@ public class SqlResultSet {
 
     private Timestamp valAsUTCTimestamp(String name) {
         try {
-            return rs.getTimestamp(columns.indexOf(name.toLowerCase()), Calendar.getInstance(getTimeZone(ZoneOffset.UTC)));
+            return rs.getTimestamp(columns.indexOf(name.toLowerCase(Locale.ROOT)), Calendar.getInstance(getTimeZone(ZoneOffset.UTC)));
         } catch (SQLException e) {
             throw new StorageException(e);
         }
