@@ -5,6 +5,7 @@ import org.jobrunr.scheduling.interval.Interval;
 import org.jobrunr.utils.StringUtils;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.toList;
@@ -29,7 +30,7 @@ public enum ScheduleExpressionType {
             throw new ScheduleException("[empty]");
         }
 
-        if (scheduleExpression.toUpperCase().startsWith("P")) {
+        if (scheduleExpression.toUpperCase(Locale.ROOT).startsWith("P")) {
             return INTERVAL.createSchedule(scheduleExpression);
         }
         if (scheduleExpression.trim().matches("^(\\S+(?:\\s+\\S+){4,5})(?:\\s+\\[([\\w/]+)])?$")) {
