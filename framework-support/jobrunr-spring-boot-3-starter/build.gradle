@@ -104,9 +104,11 @@ publishing {
                 }
                 developers {
                     developer {
-                        id = 'rdehuyss'
-                        name = 'Ronald Dehuysser'
-                        email = 'ronald.dehuysser@gmail.com'
+                        id = 'jobrunr'
+                        name = 'Developers at JobRunr'
+                        organization = 'JobRunr'
+                        email = 'developers@jobrunr.io'
+                        organizationUrl = 'https://www.jobrunr.io'
                     }
                 }
                 scm {
