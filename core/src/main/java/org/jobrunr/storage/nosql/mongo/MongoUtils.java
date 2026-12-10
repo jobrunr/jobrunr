@@ -1,5 +1,7 @@
 package org.jobrunr.storage.nosql.mongo;
 
+import com.mongodb.MongoWriteException;
+import com.mongodb.WriteError;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.MongoIterable;
 import org.bson.BsonBinarySubType;
@@ -72,5 +74,14 @@ public class MongoUtils {
             return null;
         }
         return Instant.EPOCH.plus(Duration.of(micros, ChronoUnit.MICROS));
+    }
+
+    public static boolean isConcurrentJobModificationException(MongoWriteException e) {
+        return isConcurrentJobModificationException(e.getError());
+    }
+
+    public static boolean isConcurrentJobModificationException(WriteError writeError) {
+        return writeError.getCode() == 11000 // DuplicateKey
+                || writeError.getCode() == 171; // CannotIndexParallelArrays (rejected by the deletedJobResurrectionGuard index)
     }
 }

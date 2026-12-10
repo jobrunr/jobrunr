@@ -1,23 +1,24 @@
 package org.jobrunr.storage.nosql.mongo;
 
+import com.mongodb.MongoBulkWriteException;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.MongoException;
 import com.mongodb.MongoWriteException;
 import com.mongodb.ServerAddress;
-import com.mongodb.bulk.BulkWriteResult;
+import com.mongodb.bulk.BulkWriteError;
 import com.mongodb.client.AggregateIterable;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Accumulators;
+import com.mongodb.client.model.BulkWriteOptions;
 import com.mongodb.client.model.ReplaceOptions;
 import com.mongodb.client.model.UpdateOneModel;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.Updates;
 import com.mongodb.client.model.WriteModel;
 import com.mongodb.client.result.DeleteResult;
-import com.mongodb.client.result.InsertOneResult;
 import com.mongodb.client.result.UpdateResult;
 import org.bson.Document;
 import org.bson.UuidRepresentation;
@@ -53,14 +54,13 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static com.mongodb.client.model.Aggregates.group;
@@ -104,7 +104,7 @@ import static org.jobrunr.storage.StorageProviderUtils.Metadata;
 import static org.jobrunr.storage.StorageProviderUtils.RecurringJobs;
 import static org.jobrunr.storage.StorageProviderUtils.elementPrefixer;
 import static org.jobrunr.storage.nosql.mongo.MongoUtils.fromMicroseconds;
-import static org.jobrunr.storage.nosql.mongo.MongoUtils.getIdAsUUID;
+import static org.jobrunr.storage.nosql.mongo.MongoUtils.isConcurrentJobModificationException;
 import static org.jobrunr.storage.nosql.mongo.MongoUtils.toMicroSeconds;
 import static org.jobrunr.utils.reflection.ReflectionUtils.findMethod;
 import static org.jobrunr.utils.resilience.RateLimiter.Builder.rateLimit;
@@ -112,6 +112,7 @@ import static org.jobrunr.utils.resilience.RateLimiter.Builder.rateLimit;
 public class MongoDBStorageProvider extends AbstractStorageProvider implements NoSqlStorageProvider {
 
     public static final String DEFAULT_DB_NAME = "jobrunr";
+    public static final String FIELD_DELETED_JOB_RESURRECTION_GUARD = "deletedJobResurrectionGuard";
 
     private static final MongoDBAmountRequestMapper pageRequestMapper = new MongoDBAmountRequestMapper();
 
@@ -308,7 +309,7 @@ public class MongoDBStorageProvider extends AbstractStorageProvider implements N
             }
             jobVersioner.commitVersion();
         } catch (MongoWriteException e) {
-            if (e.getError().getCode() == 11000) throw new ConcurrentJobModificationException(job, e);
+            if (isConcurrentJobModificationException(e)) throw new ConcurrentJobModificationException(job, e);
             throw new StorageException(e);
         } catch (MongoException e) {
             throw new StorageException(e);
@@ -371,22 +372,12 @@ public class MongoDBStorageProvider extends AbstractStorageProvider implements N
                 jobCollection.insertMany(jobsToInsert);
             } else {
                 final List<WriteModel<Document>> jobsToUpdate = jobs.stream()
-                        .map(job -> jobDocumentMapper.toUpdateOneModel(job))
+                        .map(jobDocumentMapper::toUpsertingUpdateOneModelThatPreventsInsert)
                         .collect(toList());
-                final BulkWriteResult bulkWriteResult = jobCollection.bulkWrite(jobsToUpdate);
-                if (bulkWriteResult.getModifiedCount() != jobs.size()) {
-                    //ugly workaround as we do not know which document did not update due to concurrent modification exception. So, we download them all and compare the lastUpdated
-                    final Map<UUID, Long> mongoDbDocuments = new HashMap<>();
-                    jobCollection
-                            .find(in(toMongoId(Jobs.FIELD_ID), jobs.stream().map(Job::getId).collect(toList())))
-                            .projection(include(Jobs.FIELD_ID, FIELD_UPDATED_AT))
-                            .forEach(doc -> mongoDbDocuments.put(getIdAsUUID(doc), doc.getLong(FIELD_UPDATED_AT)));
-
-                    final List<Job> concurrentModifiedJobs = jobs.stream()
-                            .filter(job -> toMicroSeconds(job.getUpdatedAt()) != mongoDbDocuments.get(job.getId()))
-                            .collect(toList());
-                    jobListVersioner.rollbackVersions(concurrentModifiedJobs);
-                    throw new ConcurrentJobModificationException(concurrentModifiedJobs);
+                try {
+                    jobCollection.bulkWrite(jobsToUpdate, new BulkWriteOptions().ordered(false));
+                } catch (MongoBulkWriteException e) {
+                    handleBulkWriteResult(jobs, e, jobListVersioner, ConcurrentJobModificationException::new);
                 }
             }
             jobListVersioner.commitVersions();
@@ -525,6 +516,17 @@ public class MongoDBStorageProvider extends AbstractStorageProvider implements N
                 .projection(include(Jobs.FIELD_JOB_AS_JSON))
                 .map(jobDocumentMapper::toJob)
                 .into(new ArrayList<>());
+    }
+
+    private void handleBulkWriteResult(List<Job> jobs, MongoBulkWriteException e, JobListVersioner jobListVersioner, Function<List<Job>, StorageException> toException) {
+        if (e.getWriteConcernError() != null) throw e;
+        final List<Job> unpersistedJobs = new ArrayList<>();
+        for (BulkWriteError writeError : e.getWriteErrors()) {
+            if (!isConcurrentJobModificationException(writeError)) throw e;
+            unpersistedJobs.add(jobs.get(writeError.getIndex()));
+        }
+        jobListVersioner.rollbackVersions(unpersistedJobs);
+        throw toException.apply(unpersistedJobs);
     }
 
     private void validateMongoClient(MongoClient mongoClient) {

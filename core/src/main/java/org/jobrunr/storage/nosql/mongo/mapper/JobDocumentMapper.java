@@ -11,10 +11,12 @@ import org.jobrunr.jobs.mappers.JobMapper;
 import org.jobrunr.jobs.states.SchedulableState;
 import org.jobrunr.storage.StorageProviderUtils.Jobs;
 import org.jobrunr.storage.StorageProviderUtils.RecurringJobs;
+import org.jobrunr.storage.nosql.mongo.MongoDBStorageProvider;
 
 import java.util.List;
 import java.util.UUID;
 
+import static java.util.Collections.singletonList;
 import static org.jobrunr.storage.nosql.mongo.MongoDBStorageProvider.toMongoId;
 import static org.jobrunr.storage.nosql.mongo.MongoUtils.toMicroSeconds;
 
@@ -55,16 +57,30 @@ public class JobDocumentMapper {
     }
 
     public UpdateOneModel<Document> toUpdateOneModel(Job job) {
+        return toUpdateOneModel(job, false);
+    }
+
+    public UpdateOneModel<Document> toUpsertingUpdateOneModelThatPreventsInsert(Job job) {
+        return toUpdateOneModel(job, true);
+    }
+
+    private UpdateOneModel<Document> toUpdateOneModel(Job job, boolean useUpsertWithoutInsert) {
         Document filterDocument = new Document();
         filterDocument.append(toMongoId(Jobs.FIELD_ID), job.getId());
         filterDocument.append(Jobs.FIELD_VERSION, (job.getVersion() - 1));
 
         //Update doc
         Document updateDocument = toUpdateDocument(job);
+        if (useUpsertWithoutInsert) {
+            // WHY: The compound index created in M008_UpdateJobsCollectionAddDeletedJobResurrectionGuardIndex rejects
+            // a document that has two parallel arrays, this setting is rejected with CannotIndexParallelArrays.
+            updateDocument.put("$setOnInsert", new Document(MongoDBStorageProvider.FIELD_DELETED_JOB_RESURRECTION_GUARD,
+                    new Document("a", singletonList(1)).append("b", singletonList(1))));
+        }
 
         //Update option
         UpdateOptions updateOptions = new UpdateOptions();
-        updateOptions.upsert(false); //if true, will create a new doc in case of unmatched find
+        updateOptions.upsert(useUpsertWithoutInsert); //if true, will create a new doc in case of unmatched find
 
         return new UpdateOneModel<>(filterDocument, updateDocument, updateOptions);
     }

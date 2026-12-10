@@ -6,6 +6,7 @@ import org.jobrunr.jobs.Job;
 import org.jobrunr.jobs.JobDetails;
 import org.jobrunr.jobs.RecurringJob;
 import org.jobrunr.jobs.mappers.JobMapper;
+import org.jobrunr.jobs.states.ProcessingState;
 import org.jobrunr.jobs.states.ScheduledState;
 import org.jobrunr.scheduling.carbonaware.CarbonAwarePeriod;
 import org.jobrunr.scheduling.cron.Cron;
@@ -19,6 +20,7 @@ import org.jobrunr.storage.listeners.MetadataChangeListener;
 import org.jobrunr.storage.navigation.OffsetBasedPageRequest;
 import org.jobrunr.stubs.BackgroundJobServerStub;
 import org.jobrunr.stubs.TestService;
+import org.jobrunr.utils.annotations.Because;
 import org.jobrunr.utils.exceptions.Exceptions;
 import org.jobrunr.utils.mapper.jackson.JacksonJsonMapper;
 import org.junit.jupiter.TestMethodIndexProvider;
@@ -40,6 +42,7 @@ import java.util.stream.IntStream;
 import static java.time.Duration.ofHours;
 import static java.time.Instant.now;
 import static java.time.temporal.ChronoUnit.HOURS;
+import static java.time.temporal.ChronoUnit.MICROS;
 import static java.time.temporal.ChronoUnit.SECONDS;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
@@ -336,6 +339,30 @@ public abstract class StorageProviderTest {
     }
 
     @Test
+    @Because("https://github.com/jobrunr/jobrunr/issues/1659")
+    void testOptimisticLockingOnSaveJobsWithSameUpdatedAt() {
+        Job createdJob = storageProvider.save(anEnqueuedJob().build());
+        Job fetchedJob = storageProvider.getJobById(createdJob.getId());
+
+        Job job1 = jobMapper.deserializeJob(jobMapper.serializeJob(fetchedJob));
+        Job job2 = jobMapper.deserializeJob(jobMapper.serializeJob(fetchedJob));
+
+        // here we use the same backgroundJobServer, but realistically it would be different servers
+        job1.startProcessingOn(backgroundJobServer);
+        job2.startProcessingOn(backgroundJobServer);
+
+        Instant sharedUpdatedAt = now().truncatedTo(MICROS);
+        ((ProcessingState) job1.getJobState()).setUpdatedAt(sharedUpdatedAt);
+        ((ProcessingState) job2.getJobState()).setUpdatedAt(sharedUpdatedAt);
+
+        storageProvider.save(job1);
+
+        assertThatThrownBy(() -> storageProvider.save(List.of(job2)))
+                .isInstanceOf(ConcurrentJobModificationException.class)
+                .has(failedJob(job2));
+    }
+
+    @Test
     void testOptimisticLockingOnSaveJobForJobThatWasDeleted() {
         Job job = anEnqueuedJob().build();
         storageProvider.save(job);
@@ -343,6 +370,7 @@ public abstract class StorageProviderTest {
         job.succeeded();
         assertThatThrownBy(() -> storageProvider.save(job))
                 .isInstanceOf(ConcurrentJobModificationException.class);
+        assertThat(storageProvider.getJobList(SUCCEEDED, AmountBasedList.ascOnUpdatedAt(100))).isEmpty();
     }
 
     @Test
