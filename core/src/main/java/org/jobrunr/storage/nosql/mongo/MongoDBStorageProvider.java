@@ -301,7 +301,7 @@ public class MongoDBStorageProvider extends AbstractStorageProvider implements N
             if (jobVersioner.isNewJob()) {
                 jobCollection.insertOne(jobDocumentMapper.toInsertDocument(job));
             } else {
-                final UpdateOneModel<Document> updateModel = jobDocumentMapper.toUpdateOneModel(job, newWriteToken());
+                final UpdateOneModel<Document> updateModel = jobDocumentMapper.toUpdateOneModel(job);
                 final UpdateResult updateResult = jobCollection.updateOne(updateModel.getFilter(), updateModel.getUpdate());
                 if (updateResult.getModifiedCount() < 1) {
                     throw new ConcurrentJobModificationException(job);
@@ -371,22 +371,22 @@ public class MongoDBStorageProvider extends AbstractStorageProvider implements N
                         .collect(toList());
                 jobCollection.insertMany(jobsToInsert);
             } else {
-                final String writeToken = newWriteToken();
+                final String writeToken = UUID.randomUUID().toString();
                 final List<WriteModel<Document>> jobsToUpdate = jobs.stream()
                         .map(job -> jobDocumentMapper.toUpdateOneModel(job, writeToken))
                         .collect(toList());
                 final BulkWriteResult bulkWriteResult = jobCollection.bulkWrite(jobsToUpdate);
                 if (bulkWriteResult.getModifiedCount() != jobs.size()) {
-                    // The bulk result does not tell which documents were not updated, so read back the write token and
-                    // version of each one. Comparing updatedAt is not enough: two concurrent writers can use the same microsecond.
+                    // The bulk result does not tell which documents were not updated, so read back the write token of each one.
+                    // Comparing updatedAt is not enough: two concurrent writers can use the same microsecond.
                     final Map<UUID, Document> mongoDbDocuments = new HashMap<>();
                     jobCollection
                             .find(in(toMongoId(Jobs.FIELD_ID), jobs.stream().map(Job::getId).collect(toList())))
-                            .projection(include(Jobs.FIELD_ID, Jobs.FIELD_VERSION, FIELD_LAST_WRITE_TOKEN))
+                            .projection(include(Jobs.FIELD_ID, FIELD_LAST_WRITE_TOKEN))
                             .forEach(doc -> mongoDbDocuments.put(getIdAsUUID(doc), doc));
 
                     final List<Job> concurrentModifiedJobs = jobs.stream()
-                            .filter(job -> !isWrittenBy(writeToken, job, mongoDbDocuments.get(job.getId())))
+                            .filter(job -> !isWrittenBy(writeToken, mongoDbDocuments.get(job.getId())))
                             .collect(toList());
                     jobListVersioner.rollbackVersions(concurrentModifiedJobs);
                     throw new ConcurrentJobModificationException(concurrentModifiedJobs);
@@ -516,21 +516,11 @@ public class MongoDBStorageProvider extends AbstractStorageProvider implements N
     }
 
     /**
-     * A job was saved by the bulk write identified by {@code writeToken} only if its document still carries that token
-     * at the version this save wrote. A document with another token at that version was written by a concurrent save.
-     * A document at a higher version is ambiguous (this save may have succeeded and been overwritten since), but the
-     * job in memory is stale either way, so it is reported as concurrently modified too. A missing document was deleted.
+     * Only the update of this bulk write can have stored {@code writeToken}, so a document carrying it was updated by
+     * this save. Any other token (or none) means a concurrent save won; a missing document was deleted.
      */
-    private static boolean isWrittenBy(String writeToken, Job job, Document mongoDbDocument) {
-        if (mongoDbDocument == null) return false;
-        Object version = mongoDbDocument.get(Jobs.FIELD_VERSION);
-        return writeToken.equals(mongoDbDocument.getString(FIELD_LAST_WRITE_TOKEN))
-                && version instanceof Number
-                && ((Number) version).intValue() == job.getVersion();
-    }
-
-    private static String newWriteToken() {
-        return UUID.randomUUID().toString();
+    private static boolean isWrittenBy(String writeToken, Document mongoDbDocument) {
+        return mongoDbDocument != null && writeToken.equals(mongoDbDocument.getString(FIELD_LAST_WRITE_TOKEN));
     }
 
     public static String toMongoId(String id) {

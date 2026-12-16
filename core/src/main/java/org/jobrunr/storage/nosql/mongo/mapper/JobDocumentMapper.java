@@ -21,8 +21,8 @@ import static org.jobrunr.storage.nosql.mongo.MongoUtils.toMicroSeconds;
 public class JobDocumentMapper {
 
     /**
-     * Random token written by every update of a job document. It identifies which save call wrote the current
-     * version of a document, which {@code updatedAt} cannot do when two writers use the same microsecond.
+     * Random token written by a bulk update of job documents. It identifies which {@code save(List<Job>)} call wrote a
+     * document, which {@code updatedAt} cannot do when two writers use the same microsecond.
      */
     public static final String FIELD_LAST_WRITE_TOKEN = "lastWriteToken";
 
@@ -54,12 +54,18 @@ public class JobDocumentMapper {
         document.put(Jobs.FIELD_JOB_AS_JSON, jobMapper.serializeJob(job));
         document.put(Jobs.FIELD_STATE, job.getState().name());
         document.put(Jobs.FIELD_UPDATED_AT, toMicroSeconds(job.getUpdatedAt()));
-        document.put(FIELD_LAST_WRITE_TOKEN, writeToken);
+        if (writeToken != null) {
+            document.put(FIELD_LAST_WRITE_TOKEN, writeToken);
+        }
         if (job.getJobState() instanceof SchedulableState) {
             document.put(Jobs.FIELD_SCHEDULED_AT, toMicroSeconds(((SchedulableState) job.getJobState()).getScheduledAt()));
         }
         job.getRecurringJobId().ifPresent(recurringJobId -> document.put(Jobs.FIELD_RECURRING_JOB_ID, recurringJobId));
         return new Document("$set", document);
+    }
+
+    public UpdateOneModel<Document> toUpdateOneModel(Job job) {
+        return toUpdateOneModel(job, null);
     }
 
     public UpdateOneModel<Document> toUpdateOneModel(Job job, String writeToken) {

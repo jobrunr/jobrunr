@@ -20,6 +20,7 @@ import org.jobrunr.storage.listeners.MetadataChangeListener;
 import org.jobrunr.storage.navigation.OffsetBasedPageRequest;
 import org.jobrunr.stubs.BackgroundJobServerStub;
 import org.jobrunr.stubs.TestService;
+import org.jobrunr.utils.annotations.Because;
 import org.jobrunr.utils.exceptions.Exceptions;
 import org.jobrunr.utils.mapper.jackson.JacksonJsonMapper;
 import org.junit.jupiter.TestMethodIndexProvider;
@@ -406,6 +407,7 @@ public abstract class StorageProviderTest {
     }
 
     @Test
+    @Because("https://github.com/jobrunr/jobrunr/issues/1659")
     void testOptimisticLockingOnSaveJobsWhenConcurrentUpdatesHaveTheSameUpdatedAt() {
         Job job = storageProvider.save(anEnqueuedJob().build());
         Job fetchedJob = storageProvider.getJobById(job.getId());
