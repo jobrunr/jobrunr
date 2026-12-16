@@ -6,6 +6,7 @@ import org.jobrunr.jobs.Job;
 import org.jobrunr.jobs.JobDetails;
 import org.jobrunr.jobs.RecurringJob;
 import org.jobrunr.jobs.mappers.JobMapper;
+import org.jobrunr.jobs.states.ProcessingState;
 import org.jobrunr.jobs.states.ScheduledState;
 import org.jobrunr.scheduling.carbonaware.CarbonAwarePeriod;
 import org.jobrunr.scheduling.cron.Cron;
@@ -402,6 +403,28 @@ public abstract class StorageProviderTest {
         assertThat(storageProvider.getJobById(createdJob2.getId())).hasVersion(2); // already saved with succeeded state and has version 2
         assertThat(storageProvider.getJobById(createdJob3.getId())).hasVersion(2); // already saved with deleted state and has version 2
         assertThat(storageProvider.getJobById(createdJob4.getId())).hasVersion(2); // save all jobs failed so has version 1
+    }
+
+    @Test
+    void testOptimisticLockingOnSaveJobsWhenConcurrentUpdatesHaveTheSameUpdatedAt() {
+        Job job = storageProvider.save(anEnqueuedJob().build());
+        Job fetchedJob = storageProvider.getJobById(job.getId());
+
+        Job job1 = jobMapper.deserializeJob(jobMapper.serializeJob(fetchedJob));
+        Job job2 = jobMapper.deserializeJob(jobMapper.serializeJob(fetchedJob));
+
+        job1.startProcessingOn(backgroundJobServer);
+        job2.startProcessingOn(backgroundJobServer);
+        ProcessingState processingStateOfJob2 = job2.getJobState();
+        processingStateOfJob2.setUpdatedAt(job1.getUpdatedAt()); // both concurrent updates have the exact same updatedAt
+
+        storageProvider.save(asList(job1));
+        assertThatThrownBy(() -> storageProvider.save(asList(job2)))
+                .isInstanceOf(ConcurrentJobModificationException.class)
+                .has(failedJob(job2));
+
+        assertThat(job1).hasVersion(2);
+        assertThat(job2).hasVersion(1);
     }
 
     @Test
