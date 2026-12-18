@@ -19,6 +19,13 @@ import static org.jobrunr.storage.nosql.mongo.MongoDBStorageProvider.toMongoId;
 import static org.jobrunr.storage.nosql.mongo.MongoUtils.toMicroSeconds;
 
 public class JobDocumentMapper {
+
+    /**
+     * Random token written by a bulk update of job documents. It identifies which {@code save(List<Job>)} call wrote a
+     * document, which is useful to find out concurrently updated documents.
+     */
+    public static final String FIELD_LAST_WRITE_TOKEN = "lastWriteToken";
+
     private final JobMapper jobMapper;
 
     public JobDocumentMapper(JobMapper jobMapper) {
@@ -41,12 +48,15 @@ public class JobDocumentMapper {
         return document;
     }
 
-    public Document toUpdateDocument(Job job) {
+    public Document toUpdateDocument(Job job, String writeToken) {
         final Document document = new Document();
         document.put(Jobs.FIELD_VERSION, job.getVersion());
         document.put(Jobs.FIELD_JOB_AS_JSON, jobMapper.serializeJob(job));
         document.put(Jobs.FIELD_STATE, job.getState().name());
         document.put(Jobs.FIELD_UPDATED_AT, toMicroSeconds(job.getUpdatedAt()));
+        if (writeToken != null) {
+            document.put(FIELD_LAST_WRITE_TOKEN, writeToken);
+        }
         if (job.getJobState() instanceof SchedulableState) {
             document.put(Jobs.FIELD_SCHEDULED_AT, toMicroSeconds(((SchedulableState) job.getJobState()).getScheduledAt()));
         }
@@ -55,12 +65,16 @@ public class JobDocumentMapper {
     }
 
     public UpdateOneModel<Document> toUpdateOneModel(Job job) {
+        return toUpdateOneModel(job, null);
+    }
+
+    public UpdateOneModel<Document> toUpdateOneModel(Job job, String writeToken) {
         Document filterDocument = new Document();
         filterDocument.append(toMongoId(Jobs.FIELD_ID), job.getId());
         filterDocument.append(Jobs.FIELD_VERSION, (job.getVersion() - 1));
 
         //Update doc
-        Document updateDocument = toUpdateDocument(job);
+        Document updateDocument = toUpdateDocument(job, writeToken);
 
         //Update option
         UpdateOptions updateOptions = new UpdateOptions();

@@ -106,6 +106,7 @@ import static org.jobrunr.storage.StorageProviderUtils.elementPrefixer;
 import static org.jobrunr.storage.nosql.mongo.MongoUtils.fromMicroseconds;
 import static org.jobrunr.storage.nosql.mongo.MongoUtils.getIdAsUUID;
 import static org.jobrunr.storage.nosql.mongo.MongoUtils.toMicroSeconds;
+import static org.jobrunr.storage.nosql.mongo.mapper.JobDocumentMapper.FIELD_LAST_WRITE_TOKEN;
 import static org.jobrunr.utils.reflection.ReflectionUtils.findMethod;
 import static org.jobrunr.utils.resilience.RateLimiter.Builder.rateLimit;
 
@@ -370,20 +371,22 @@ public class MongoDBStorageProvider extends AbstractStorageProvider implements N
                         .collect(toList());
                 jobCollection.insertMany(jobsToInsert);
             } else {
+                final String writeToken = UUID.randomUUID().toString();
                 final List<WriteModel<Document>> jobsToUpdate = jobs.stream()
-                        .map(job -> jobDocumentMapper.toUpdateOneModel(job))
+                        .map(job -> jobDocumentMapper.toUpdateOneModel(job, writeToken))
                         .collect(toList());
                 final BulkWriteResult bulkWriteResult = jobCollection.bulkWrite(jobsToUpdate);
                 if (bulkWriteResult.getModifiedCount() != jobs.size()) {
-                    //ugly workaround as we do not know which document did not update due to concurrent modification exception. So, we download them all and compare the lastUpdated
-                    final Map<UUID, Long> mongoDbDocuments = new HashMap<>();
+                    // The bulk result does not tell which documents were not updated, so read back the write token of each one.
+                    // This used to be done by comparing `updatedAt`, but two concurrent writes can happen at the same microsecond.
+                    final Map<UUID, Document> mongoDbDocuments = new HashMap<>();
                     jobCollection
                             .find(in(toMongoId(Jobs.FIELD_ID), jobs.stream().map(Job::getId).collect(toList())))
-                            .projection(include(Jobs.FIELD_ID, FIELD_UPDATED_AT))
-                            .forEach(doc -> mongoDbDocuments.put(getIdAsUUID(doc), doc.getLong(FIELD_UPDATED_AT)));
+                            .projection(include(Jobs.FIELD_ID, FIELD_LAST_WRITE_TOKEN))
+                            .forEach(doc -> mongoDbDocuments.put(getIdAsUUID(doc), doc));
 
                     final List<Job> concurrentModifiedJobs = jobs.stream()
-                            .filter(job -> toMicroSeconds(job.getUpdatedAt()) != mongoDbDocuments.get(job.getId()))
+                            .filter(job -> !isWrittenBy(writeToken, mongoDbDocuments.get(job.getId())))
                             .collect(toList());
                     jobListVersioner.rollbackVersions(concurrentModifiedJobs);
                     throw new ConcurrentJobModificationException(concurrentModifiedJobs);
@@ -510,6 +513,13 @@ public class MongoDBStorageProvider extends AbstractStorageProvider implements N
         Predicate<Document> statePredicate = document -> stateName.name().equals(document.get(toMongoId(Jobs.FIELD_ID)));
         BiFunction<Optional<Document>, Integer, Integer> count = (document, defaultValue) -> document.map(doc -> doc.getInteger(Jobs.FIELD_STATE)).orElse(defaultValue);
         return (long) count.apply(aggregates.stream().filter(statePredicate).findFirst(), 0);
+    }
+
+    /**
+     * Returns true if {@code mongoDbDocument} is written by {@code writeToken}. False otherwise, indicating a concurrent modification.
+     */
+    private static boolean isWrittenBy(String writeToken, Document mongoDbDocument) {
+        return mongoDbDocument != null && writeToken.equals(mongoDbDocument.getString(FIELD_LAST_WRITE_TOKEN));
     }
 
     public static String toMongoId(String id) {
