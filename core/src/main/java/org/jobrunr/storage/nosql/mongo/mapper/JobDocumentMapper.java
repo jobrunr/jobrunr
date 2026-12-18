@@ -22,7 +22,7 @@ public class JobDocumentMapper {
 
     /**
      * Random token written by a bulk update of job documents. It identifies which {@code save(List<Job>)} call wrote a
-     * document, which {@code updatedAt} cannot do when two writers use the same microsecond.
+     * document, which is useful to find out concurrently updated documents.
      */
     public static final String FIELD_LAST_WRITE_TOKEN = "lastWriteToken";
 

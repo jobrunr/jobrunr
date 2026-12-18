@@ -378,7 +378,7 @@ public class MongoDBStorageProvider extends AbstractStorageProvider implements N
                 final BulkWriteResult bulkWriteResult = jobCollection.bulkWrite(jobsToUpdate);
                 if (bulkWriteResult.getModifiedCount() != jobs.size()) {
                     // The bulk result does not tell which documents were not updated, so read back the write token of each one.
-                    // Comparing updatedAt is not enough: two concurrent writers can use the same microsecond.
+                    // This used to be done by comparing `updatedAt`, but two concurrent writes can happen at the same microsecond.
                     final Map<UUID, Document> mongoDbDocuments = new HashMap<>();
                     jobCollection
                             .find(in(toMongoId(Jobs.FIELD_ID), jobs.stream().map(Job::getId).collect(toList())))
@@ -516,8 +516,7 @@ public class MongoDBStorageProvider extends AbstractStorageProvider implements N
     }
 
     /**
-     * Only the update of this bulk write can have stored {@code writeToken}, so a document carrying it was updated by
-     * this save. Any other token (or none) means a concurrent save won; a missing document was deleted.
+     * Returns true if {@code mongoDbDocument} is written by {@code writeToken}. False otherwise, indicating a concurrent modification.
      */
     private static boolean isWrittenBy(String writeToken, Document mongoDbDocument) {
         return mongoDbDocument != null && writeToken.equals(mongoDbDocument.getString(FIELD_LAST_WRITE_TOKEN));
