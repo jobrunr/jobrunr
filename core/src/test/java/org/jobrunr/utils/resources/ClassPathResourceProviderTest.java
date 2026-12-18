@@ -2,12 +2,14 @@ package org.jobrunr.utils.resources;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ClassPathResourceProviderTest {
 
@@ -30,6 +32,34 @@ class ClassPathResourceProviderTest {
                     .map(path -> path.getFileName().toString());
 
             assertThat(folderItems).contains("Test.class", "Tags.class");
+        }
+    }
+
+    @Test
+    void classPathResourceProviderDoesNotRunWithoutTheLock() throws Exception {
+        CountDownLatch firstIsOpen = new CountDownLatch(1);
+        CountDownLatch closeFirst = new CountDownLatch(1);
+        CompletableFuture<Void> first = CompletableFuture.runAsync(() -> {
+            try (ClassPathResourceProvider ignored = new ClassPathResourceProvider()) {
+                firstIsOpen.countDown();
+                closeFirst.await(30, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        assertThat(firstIsOpen.await(5, TimeUnit.SECONDS)).isTrue();
+
+        try {
+            assertThatThrownBy(ClassPathResourceProvider::new)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("within 5 seconds");
+        } finally {
+            closeFirst.countDown();
+        }
+        first.get(30, TimeUnit.SECONDS);
+
+        try (ClassPathResourceProvider resourceProvider = new ClassPathResourceProvider()) {
+            assertThat(resourceProvider.listAllChildrenOnClasspath(ClassPathResourceProviderTest.class, "somefolder")).isNotEmpty();
         }
     }
 
