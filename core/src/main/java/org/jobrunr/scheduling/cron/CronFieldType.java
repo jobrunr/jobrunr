@@ -1,6 +1,7 @@
 package org.jobrunr.scheduling.cron;
 
 import java.util.BitSet;
+import java.util.Locale;
 
 public enum CronFieldType {
     SECOND(60, 0, 59),
@@ -21,7 +22,7 @@ public enum CronFieldType {
     }
 
     public String getFieldName() {
-        return this.name().toLowerCase();
+        return this.name().toLowerCase(Locale.ROOT);
     }
 
     public int getLength() {

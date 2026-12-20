@@ -1,6 +1,7 @@
 package org.jobrunr.dashboard.server.http;
 
 import java.nio.file.Path;
+import java.util.Locale;
 
 public class ContentType {
 
@@ -23,23 +24,23 @@ public class ContentType {
     }
 
     public static String from(String path) {
-        if (path.toLowerCase().endsWith(".html")) {
+        if (path.toLowerCase(Locale.ROOT).endsWith(".html")) {
             return TEXT_HTML;
-        } else if (path.toLowerCase().endsWith(".txt")) {
+        } else if (path.toLowerCase(Locale.ROOT).endsWith(".txt")) {
             return TEXT_PLAIN;
-        } else if (path.toLowerCase().endsWith(".json")) {
+        } else if (path.toLowerCase(Locale.ROOT).endsWith(".json")) {
             return APPLICATION_JSON;
-        } else if (path.toLowerCase().endsWith(".js")) {
+        } else if (path.toLowerCase(Locale.ROOT).endsWith(".js")) {
             return TEXT_JAVASCRIPT;
-        } else if (path.toLowerCase().endsWith(".css")) {
+        } else if (path.toLowerCase(Locale.ROOT).endsWith(".css")) {
             return TEXT_CSS;
-        } else if (path.toLowerCase().endsWith(".png")) {
+        } else if (path.toLowerCase(Locale.ROOT).endsWith(".png")) {
             return IMAGE_PNG;
-        } else if (path.toLowerCase().endsWith(".svg")) {
+        } else if (path.toLowerCase(Locale.ROOT).endsWith(".svg")) {
             return IMAGE_SVG;
-        } else if (path.toLowerCase().endsWith(".ico")) {
+        } else if (path.toLowerCase(Locale.ROOT).endsWith(".ico")) {
             return IMAGE_X_ICON;
-        } else if (path.toLowerCase().endsWith(".map")) {
+        } else if (path.toLowerCase(Locale.ROOT).endsWith(".map")) {
             return APPLICATION_OCTET_STREAM;
         }
         throw new IllegalArgumentException("Unsupported mimetype");

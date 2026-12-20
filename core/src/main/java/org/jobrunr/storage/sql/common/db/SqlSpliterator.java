@@ -8,6 +8,7 @@ import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 
@@ -93,7 +94,7 @@ public class SqlSpliterator implements Spliterator<SqlResultSet>, AutoCloseable 
         result.add(null); // SQL in Java is 1 based
         final ResultSetMetaData metaData = resultSet.getMetaData();
         for (int i = 1; i <= metaData.getColumnCount(); i++) {
-            result.add(metaData.getColumnLabel(i).toLowerCase());
+            result.add(metaData.getColumnLabel(i).toLowerCase(Locale.ROOT));
         }
         return result;
     }

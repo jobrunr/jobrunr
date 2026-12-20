@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static java.util.TimeZone.getTimeZone;
@@ -97,7 +98,7 @@ public interface Dialect {
     }
 
     default boolean isUniqueConstraintException(SQLException e) {
-        String lowerCaseMessage = e.getMessage().toLowerCase();
+        String lowerCaseMessage = e.getMessage().toLowerCase(Locale.ROOT);
         return e.getErrorCode() == -803 || lowerCaseMessage.contains("duplicate") || lowerCaseMessage.contains("primary key") || lowerCaseMessage.contains("unique constraint");
     }
 

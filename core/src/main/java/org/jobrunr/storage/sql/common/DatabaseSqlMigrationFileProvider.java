@@ -21,6 +21,7 @@ import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.jobrunr.utils.CollectionUtils.mapOf;
@@ -38,7 +39,7 @@ public class DatabaseSqlMigrationFileProvider {
             "sqlserver", SQLServerStorageProvider.class);
 
     public static void main(String[] args) {
-        if (args.length < 1 || !databaseTypes.containsKey(args[0].toLowerCase())) {
+        if (args.length < 1 || !databaseTypes.containsKey(args[0].toLowerCase(Locale.ROOT))) {
             System.out.println("Error: insufficient arguments");
             System.out.println();
             System.out.println("usage: java -cp jobrunr-${jobrunr.version}.jar org.jobrunr.storage.sql.common.DatabaseSqlMigrationFileProvider {databaseType} ({tablePrefix})");
@@ -51,7 +52,7 @@ public class DatabaseSqlMigrationFileProvider {
             System.out.println("==========================================================");
             System.out.println("======== JobRunr Database SQL Migration Provider =========");
             System.out.println("==========================================================");
-            Class<? extends SqlStorageProvider> sqlStorageProviderClass = databaseTypes.get(args[0].toLowerCase());
+            Class<? extends SqlStorageProvider> sqlStorageProviderClass = databaseTypes.get(args[0].toLowerCase(Locale.ROOT));
             DatabaseMigrationsProvider databaseMigrationsProvider = new DatabaseMigrationsProvider(sqlStorageProviderClass);
             TablePrefixStatementUpdater statementUpdater = getStatementUpdater(tablePrefix, sqlStorageProviderClass);
             databaseMigrationsProvider.getMigrations()

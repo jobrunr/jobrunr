@@ -1,6 +1,7 @@
 package org.jobrunr.dashboard.server.http.handlers;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.jobrunr.dashboard.server.http.handlers.HttpRequestHandlers.RequestMethod.DELETE;
@@ -52,6 +53,6 @@ public class HttpRequestHandlers {
     }
 
     public HttpRequestMethodHandlers getAllRequestMethodHandlers(String method) {
-        return requestHandlers.computeIfAbsent(method.toUpperCase(), m -> new HttpRequestMethodHandlers());
+        return requestHandlers.computeIfAbsent(method.toUpperCase(Locale.ROOT), m -> new HttpRequestMethodHandlers());
     }
 }
