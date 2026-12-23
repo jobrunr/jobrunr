@@ -114,6 +114,17 @@ abstract class JobRunrDashboardWebServerTest {
     }
 
     @Test
+    void testFindJobsByState_CapsAnExcessivePageSize() {
+        storageProvider.save(anEnqueuedJob().build());
+
+        HttpResponse<String> getResponse = http.get("/api/jobs?state=%s&offset=0&limit=%d", StateName.ENQUEUED, 1_000_000);
+
+        assertThat(getResponse)
+                .hasStatusCode(200)
+                .hasJsonBody(json -> json.inPath("limit").isEqualTo(1000));
+    }
+
+    @Test
     void testGetJobById_ForFailedJob() {
         final Job job = aFailedJobWithRetries().build();
         final Job savedJob = storageProvider.save(job);

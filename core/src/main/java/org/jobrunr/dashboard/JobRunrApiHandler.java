@@ -25,6 +25,8 @@ import static org.jobrunr.utils.StringUtils.isNullOrEmpty;
 
 public class JobRunrApiHandler extends RestHttpHandler {
 
+    static final int MAX_DASHBOARD_PAGE_SIZE = 1000;
+
     private final StorageProvider storageProvider;
     private final boolean allowAnonymousDataUsage;
     private ProblemsManager problemsManager;
@@ -117,13 +119,13 @@ public class JobRunrApiHandler extends RestHttpHandler {
                 response.asJson(
                         storageProvider.getJobs(
                                 request.queryParam("state", StateName.class, StateName.ENQUEUED),
-                                request.fromQueryParams(OffsetBasedPageRequest.class)
+                                request.fromQueryParams(OffsetBasedPageRequest.class).withLimitCappedAt(MAX_DASHBOARD_PAGE_SIZE)
                         ));
     }
 
     private HttpRequestHandler getRecurringJobs() {
         return (request, response) -> {
-            OffsetBasedPageRequest pageRequest = request.fromQueryParams(OffsetBasedPageRequest.class);
+            OffsetBasedPageRequest pageRequest = request.fromQueryParams(OffsetBasedPageRequest.class).withLimitCappedAt(MAX_DASHBOARD_PAGE_SIZE);
             RecurringJobsResult recurringJobs = recurringJobResults();
             final List<RecurringJobUIModel> recurringJobUIModels = recurringJobs
                     .stream()

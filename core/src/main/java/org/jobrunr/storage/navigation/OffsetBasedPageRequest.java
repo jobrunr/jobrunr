@@ -31,6 +31,11 @@ public class OffsetBasedPageRequest extends PageRequest {
         return offset;
     }
 
+    public OffsetBasedPageRequest withLimitCappedAt(int maxLimit) {
+        if (getLimit() <= maxLimit) return this;
+        return new OffsetBasedPageRequest(getOrder(), offset, maxLimit);
+    }
+
     @Override
     public String asString() {
         return "order=" + getOrder() + "&offset=" + offset + "&limit=" + getLimit();
