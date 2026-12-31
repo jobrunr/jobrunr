@@ -110,8 +110,7 @@ public class RecurringJob extends AbstractJob {
         }
 
         if (jobs.isEmpty()) {
-            Instant nextRunAtAheadOfTime = getNextRun(upTo);
-            jobs.add(toJob(getNextState(nextRunAtAheadOfTime, "Ahead of time by recurring job '" + getJobName() + "'")));
+            jobs.add(toJob(getNextState(nextRun, "Ahead of time by recurring job '" + getJobName() + "'")));
         }
 
         return jobs;

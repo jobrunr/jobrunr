@@ -269,6 +269,36 @@ class ProcessRecurringJobsTaskTest extends AbstractTaskTest {
     }
 
     @Test
+    void taskDoesNotSkipRecurringJobWhenPollWindowEndsExactlyOnScheduledInstant() {
+        Instant expectedRun = Instant.parse("2025-04-02T00:00:00Z");
+        Instant runStartTime = expectedRun.minus(pollInterval());
+        RecurringJob recurringJob = aDefaultRecurringJob()
+                .withCronExpression(Cron.daily())
+                .withZoneId(ZoneId.of("UTC"))
+                .build();
+        storageProvider.saveRecurringJob(recurringJob);
+
+        // Poll window [23:59:55Z, 00:00:00Z) ends exactly on the scheduled instant
+        try (MockedStatic<Instant> ignored = mockTime(runStartTime)) {
+            runTask(task);
+
+            assertThatSavedScheduledJobs()
+                    .singleElement()
+                    .hasState(SCHEDULED)
+                    .hasScheduledAt(expectedRun)
+                    .hasRecurringJobId(recurringJob.getId());
+        }
+
+        // Next poll at 00:00:00Z must not schedule a duplicate run
+        clearStorageProviderInvocationsAndCaptors();
+        try (MockedStatic<Instant> ignored = mockTime(expectedRun)) {
+            runTask(task);
+
+            verify(storageProvider, never()).save(anyList());
+        }
+    }
+
+    @Test
     void taskKeepsTrackOfRecurringJobRuns() {
         RecurringJob recurringJob = aDefaultRecurringJob().withCronExpression("*/15 * * * * *").build();
 

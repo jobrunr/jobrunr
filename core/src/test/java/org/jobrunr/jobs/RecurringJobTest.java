@@ -171,6 +171,51 @@ class RecurringJobTest {
     }
 
     @Test
+    void testToScheduledJobsDoesNotSkipRunWhenNextRunEqualsUpToForCronExpression() {
+        final RecurringJob recurringJob = aDefaultRecurringJob()
+                .withCronExpression(Cron.daily())
+                .withZoneId(ZoneOffset.UTC)
+                .build();
+
+        final List<Job> jobs = recurringJob.toScheduledJobs(parse("2025-04-01T23:59:45Z"), parse("2025-04-02T00:00:00Z"));
+
+        assertThatJobs(jobs)
+                .singleElement()
+                .hasState(SCHEDULED)
+                .hasScheduledAt(parse("2025-04-02T00:00:00Z"), "Ahead of time by recurring job 'a recurring job'");
+    }
+
+    @Test
+    void testToScheduledJobsDoesNotSkipRunWhenNextRunEqualsUpToForIntervalExpression() {
+        final RecurringJob recurringJob = aDefaultRecurringJob()
+                .withIntervalExpression("PT1M", parse("2025-04-02T00:00:00Z"))
+                .withZoneId(ZoneOffset.UTC)
+                .build();
+
+        final List<Job> jobs = recurringJob.toScheduledJobs(parse("2025-04-02T00:00:45Z"), parse("2025-04-02T00:01:00Z"));
+
+        assertThatJobs(jobs)
+                .singleElement()
+                .hasState(SCHEDULED)
+                .hasScheduledAt(parse("2025-04-02T00:01:00Z"), "Ahead of time by recurring job 'a recurring job'");
+    }
+
+    @Test
+    void testToScheduledJobsDoesNotSkipRunWhenNextRunEqualsUpToForCarbonAwareExpression() {
+        final RecurringJob recurringJob = aDefaultRecurringJob()
+                .withCronExpression("0 0 * * * [PT1H/PT2H]")
+                .withZoneId(ZoneOffset.UTC)
+                .build();
+
+        final List<Job> jobs = recurringJob.toScheduledJobs(parse("2025-04-01T23:59:45Z"), parse("2025-04-02T00:00:00Z"));
+
+        assertThat(jobs).hasSize(1);
+        CarbonAwareAwaitingState awaitingState = jobs.get(0).getJobState();
+        assertThat(awaitingState.getPreferredInstant()).isEqualTo(parse("2025-04-02T00:00:00Z"));
+        assertThat(awaitingState.getReason()).isEqualTo("Ahead of time by recurring job 'a recurring job'");
+    }
+
+    @Test
     void testToScheduledJobsGetsAllJobsBetweenStartAndEndMultipleResults() {
         final RecurringJob recurringJob = aDefaultRecurringJob()
                 .withCronExpression("*/5 * * * * *")
